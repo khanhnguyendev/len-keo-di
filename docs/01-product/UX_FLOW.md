@@ -1,26 +1,34 @@
 # UX Flow
 
-## Core user journey
-1. A user signs in with email or Google.
-2. The user creates a new trip.
-3. The user shares an invite link with friends.
-4. Invited users join the trip.
-5. Members vote on available dates.
-6. Members vote on destination options.
-7. The group adds expenses during planning or after the trip.
-8. The app shows a settlement summary.
+## Goal
+This document defines the user journeys, screens, states, and interaction expectations for the Len Keo Di MVP.
 
-## Main screens
+## Primary Flows
+- Authentication flow
+- First trip creation flow
+- Invite join flow
+- Date voting flow
+- Destination voting flow
+- Expense entry flow
+- Settlement summary flow
+
+## Screen Map
 - Landing page
 - Sign-in page
+- Auth callback state
+- Dashboard page
+- Create trip screen or modal
+- Join trip state
 - Trip dashboard
-- Date voting screen
-- Destination voting screen
-- Expenses screen
-- Settlement summary screen
+- Date voting page
+- Destination voting page
+- Expense page
+- Settlement summary block or page
 
-## UX principles
-- Fast group coordination
-- Mobile-friendly responsive design
-- Clear visibility into trip decisions
-- Minimal input friction for shared actions
+## Authentication Flow
+1. User lands on the website.
+2. User clicks sign in.
+3. User chooses email login or Google login.
+4. User completes authentication.
+5. User is redirected to the authenticated dashboard.
+6. If profile initialization is needed, the app completes it silently or through a lightweight setup state.
