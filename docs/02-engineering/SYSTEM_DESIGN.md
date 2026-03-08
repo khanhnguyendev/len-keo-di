@@ -319,7 +319,7 @@ Codex should create these shared modules:
 | File | Purpose |
 |---|---|
 | `lib/supabase/server.ts` | Creates a Supabase server client from request cookies. Used by all API routes. |
-| `lib/supabase/admin.ts` | Creates a Supabase admin client (service role key). Used only for operations that bypass RLS (e.g., profile trigger setup, if not using SQL). |
+| `lib/supabase/admin.ts` | Creates a Supabase admin client (secret key). Used only for operations that bypass RLS (e.g., profile trigger setup, if not using SQL). |
 | `lib/auth.ts` | `getAuthUser(request)` — extracts and validates the current user. Returns user or error. |
 | `lib/membership.ts` | `checkMembership(tripId, userId)`, `checkOwnership(tripId, userId)` — reusable guards. |
 | `lib/settlement.ts` | Pure function: takes expenses array, returns `{ balances, payments }`. |

@@ -116,7 +116,7 @@ len-keo-di/
 ├── package.json
 ├── tsconfig.json
 ├── next.config.js
-└── .env.local                        # NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+└── .env.local                        # NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY
 ```
 
 ---
@@ -130,7 +130,8 @@ Supabase Auth uses JWTs stored in HTTP-only cookies. The `@supabase/ssr` package
 **Middleware (`middleware.ts`):**
 - Runs on every request.
 - Refreshes the Supabase session token if needed (handles token expiry transparently).
-- Does NOT redirect or block routes — that is handled by page/route-level checks.
+- Redirects unauthenticated users on protected page paths (MVP: `/dashboard`, `/profile`) to `/auth/login?redirect=<path>`.
+- API route handlers still enforce auth/authorization and return JSON `401/403` responses.
 
 **Server-side auth check (`lib/auth.ts`):**
 ```typescript
@@ -167,9 +168,9 @@ The `/auth/callback` route:
 
 | Client | Created From | RLS | Use Case |
 |---|---|---|---|
-| **Server Client** | Request cookies (anon key + user JWT) | Enforced | All API routes, server components |
-| **Admin Client** | Service role key | Bypassed | Database triggers, admin scripts only |
-| **Browser Client** | Anon key (public) | Enforced | Client-side auth SDK calls (login/logout only) |
+| **Server Client** | Request cookies (publishable key + user JWT) | Enforced | All API routes, server components |
+| **Admin Client** | Secret key | Bypassed | Database triggers, admin scripts only |
+| **Browser Client** | Publishable key (public) | Enforced | Client-side auth SDK calls (login/logout only) |
 
 **Rule:** Never use the admin client in API routes. Always use the server client so that RLS is enforced as a defense-in-depth layer.
 
@@ -187,8 +188,8 @@ The `/auth/callback` route:
 | Variable | Public | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anonymous/public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | **No** | Admin key — server-side only, never exposed to client |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase publishable key |
+| `SUPABASE_SECRET_KEY` | **No** | Admin key — server-side only, never exposed to client |
 
 ---
 

@@ -11,6 +11,7 @@ Read these files first:
 - /docs/02-engineering/API_SPEC.md
 - /docs/03-ai/AGENTS.md
 - /docs/05-reviews/BACKEND_REVIEW_OF_UX_FINDINGS.md
+- /docs/05-reviews/UX_PHASE_1_AUTH_PROFILE.md
 
 Current status:
 - Engineering docs are implementation-ready
