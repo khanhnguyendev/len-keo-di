@@ -27,6 +27,7 @@
 - docs/05-ai/WORKFLOW_DIAGRAM.md
 - docs/05-ai/IMPLEMENTATION_PLAN.md
 - docs/05-ai/TASK_BOARD.md
+- docs/05-ai/phase-config.json
 
 ### Codex Prompts
 - docs/05-ai/prompts/codex/01_phase_1_project_setup_auth_profile.md

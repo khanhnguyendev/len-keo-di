@@ -1,0 +1,94 @@
+{
+  "phases": [
+    {
+      "id": 1,
+      "name": "Setup Auth Profile",
+      "enabled": true,
+      "max_review_loops": 3,
+      "gemini_prompt": "docs/05-ai/prompts/gemini/01_phase_1_auth_and_profile_ux.md",
+      "ux_output": "docs/03-ux/PHASE_1_AUTH_PROFILE.md",
+      "codex_prompt": "docs/05-ai/prompts/codex/01_phase_1_project_setup_auth_profile.md",
+      "claude_review_output": "docs/04-reviews/BACKEND_REVIEW_PHASE_1_AUTH_PROFILE.md",
+      "context_files": [
+        "docs/01-product/PRD.md",
+        "docs/01-product/UX_FLOW.md",
+        "docs/02-engineering/ARCHITECTURE.md",
+        "docs/02-engineering/SYSTEM_DESIGN.md",
+        "docs/02-engineering/DATABASE_SCHEMA.md",
+        "docs/02-engineering/API_SPEC.md"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Trips and Invites",
+      "enabled": true,
+      "max_review_loops": 3,
+      "gemini_prompt": "docs/05-ai/prompts/gemini/02_phase_2_trips_and_invites_ux.md",
+      "ux_output": "docs/03-ux/PHASE_2_TRIPS_INVITES.md",
+      "codex_prompt": "docs/05-ai/prompts/codex/02_phase_2_trips_and_invites.md",
+      "claude_review_output": "docs/04-reviews/BACKEND_REVIEW_PHASE_2_TRIPS_INVITES.md",
+      "context_files": [
+        "docs/01-product/PRD.md",
+        "docs/01-product/UX_FLOW.md",
+        "docs/02-engineering/ARCHITECTURE.md",
+        "docs/02-engineering/SYSTEM_DESIGN.md",
+        "docs/02-engineering/DATABASE_SCHEMA.md",
+        "docs/02-engineering/API_SPEC.md"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Date Voting",
+      "enabled": true,
+      "max_review_loops": 3,
+      "gemini_prompt": "docs/05-ai/prompts/gemini/03_phase_3_date_voting_ux.md",
+      "ux_output": "docs/03-ux/PHASE_3_DATE_VOTING.md",
+      "codex_prompt": "docs/05-ai/prompts/codex/03_phase_3_date_voting.md",
+      "claude_review_output": "docs/04-reviews/BACKEND_REVIEW_PHASE_3_DATE_VOTING.md",
+      "context_files": [
+        "docs/01-product/PRD.md",
+        "docs/01-product/UX_FLOW.md",
+        "docs/02-engineering/ARCHITECTURE.md",
+        "docs/02-engineering/SYSTEM_DESIGN.md",
+        "docs/02-engineering/DATABASE_SCHEMA.md",
+        "docs/02-engineering/API_SPEC.md"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Destination Voting",
+      "enabled": true,
+      "max_review_loops": 3,
+      "gemini_prompt": "docs/05-ai/prompts/gemini/04_phase_4_destination_voting_ux.md",
+      "ux_output": "docs/03-ux/PHASE_4_DESTINATION_VOTING.md",
+      "codex_prompt": "docs/05-ai/prompts/codex/04_phase_4_destination_voting.md",
+      "claude_review_output": "docs/04-reviews/BACKEND_REVIEW_PHASE_4_DESTINATION_VOTING.md",
+      "context_files": [
+        "docs/01-product/PRD.md",
+        "docs/01-product/UX_FLOW.md",
+        "docs/02-engineering/ARCHITECTURE.md",
+        "docs/02-engineering/SYSTEM_DESIGN.md",
+        "docs/02-engineering/DATABASE_SCHEMA.md",
+        "docs/02-engineering/API_SPEC.md"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Expenses and Settlement",
+      "enabled": true,
+      "max_review_loops": 3,
+      "gemini_prompt": "docs/05-ai/prompts/gemini/05_phase_5_expenses_and_settlement_ux.md",
+      "ux_output": "docs/03-ux/PHASE_5_EXPENSES_SETTLEMENT.md",
+      "codex_prompt": "docs/05-ai/prompts/codex/05_phase_5_expenses_and_settlement.md",
+      "claude_review_output": "docs/04-reviews/BACKEND_REVIEW_PHASE_5_EXPENSES_SETTLEMENT.md",
+      "context_files": [
+        "docs/01-product/PRD.md",
+        "docs/01-product/UX_FLOW.md",
+        "docs/02-engineering/ARCHITECTURE.md",
+        "docs/02-engineering/SYSTEM_DESIGN.md",
+        "docs/02-engineering/DATABASE_SCHEMA.md",
+        "docs/02-engineering/API_SPEC.md"
+      ]
+    }
+  ]
+}
