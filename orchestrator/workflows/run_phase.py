@@ -35,6 +35,12 @@ def execute_phase(phase_id: int) -> bool:
 
     console.separator()
     console.info(f"Starting Phase {phase.id}: {phase.name}")
+    console.detail(f"Log file: {log_file}")
+    console.detail(f"Max review loops: {phase.max_review_loops}")
+    console.detail(f"Gemini prompt: {phase.gemini_prompt}")
+    console.detail(f"Codex prompt: {phase.codex_prompt}")
+    console.detail(f"UX output: {phase.ux_output}")
+    console.detail(f"Review output: {phase.claude_review_output}")
     console.separator()
 
     state = load_state()
@@ -79,6 +85,8 @@ def _run_phase_steps(phase: PhaseConfig, console: Console, state: WorkflowState)
     """Execute the steps within a phase. Returns True if approved."""
 
     # --- Step 1: Gemini ---
+    console.separator()
+    console.info("Step 1/3: Gemini UX Spec Generation")
     gemini_result = run_gemini(phase, console)
     if gemini_result.status == StepStatus.FAIL:
         return False
@@ -89,6 +97,8 @@ def _run_phase_steps(phase: PhaseConfig, console: Console, state: WorkflowState)
                  step_name="gemini_output")
 
     # --- Step 2: Codex implementation ---
+    console.separator()
+    console.info("Step 2/3: Codex Implementation")
     codex_result = run_codex(phase, console)
     if codex_result.status == StepStatus.FAIL:
         return False
@@ -99,6 +109,8 @@ def _run_phase_steps(phase: PhaseConfig, console: Console, state: WorkflowState)
                  step_name="codex_implement")
 
     # --- Step 3: Claude review loop ---
+    console.separator()
+    console.info(f"Step 3/3: Claude Review (max {phase.max_review_loops} loops)")
     for loop in range(phase.max_review_loops):
         state.current_loop = loop + 1
         save_state(state)

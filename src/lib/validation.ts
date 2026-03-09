@@ -24,3 +24,32 @@ export const updateTripSchema = z
 export const updateInviteSchema = z.object({
   is_active: z.boolean(),
 });
+
+const yyyyMmDdRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoDate(value: string) {
+  if (!yyyyMmDdRegex.test(value)) {
+    return false;
+  }
+
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return false;
+  }
+
+  return parsed.toISOString().slice(0, 10) === value;
+}
+
+const dateStringSchema = z
+  .string()
+  .refine((value) => isValidIsoDate(value), "Date must be in YYYY-MM-DD format.");
+
+export const createDateOptionSchema = z
+  .object({
+    start_date: dateStringSchema,
+    end_date: dateStringSchema,
+  })
+  .refine((value) => value.end_date >= value.start_date, {
+    message: "End date cannot be before start date.",
+    path: ["end_date"],
+  });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 const STATUS_OPTIONS = ["planning", "confirmed", "archived"] as const;
 
@@ -18,6 +18,8 @@ type TripDetail = {
   name: string;
   description: string | null;
   status: (typeof STATUS_OPTIONS)[number];
+  selected_date_option_id: string | null;
+  selected_destination_option_id: string | null;
   members: TripMember[];
 };
 
@@ -27,6 +29,37 @@ type InviteRecord = {
   token: string;
   is_active: boolean;
   created_at: string;
+};
+
+type DateOptionVoter = {
+  user_id: string;
+  display_name: string;
+  avatar_url: string | null;
+  voted_at: string;
+};
+
+type DateOptionRecord = {
+  id: string;
+  trip_id: string;
+  start_date: string;
+  end_date: string;
+  proposed_by: {
+    user_id: string;
+    display_name: string;
+    avatar_url: string | null;
+  };
+  vote_count: number;
+  voted_by_me: boolean;
+  is_selected: boolean;
+  voters: DateOptionVoter[];
+  created_at: string;
+};
+
+type DateVoteSummary = {
+  selected_date_option_id: string | null;
+  total_options: number;
+  total_votes: number;
+  leading_option_ids: string[];
 };
 
 type ApiError = {
@@ -41,17 +74,47 @@ type TripDetailClientProps = {
   currentUserId: string;
 };
 
+function formatDateRange(startDate: string, endDate: string) {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  return `${formatter.format(new Date(`${startDate}T00:00:00Z`))} - ${formatter.format(new Date(`${endDate}T00:00:00Z`))}`;
+}
+
+function calculateNights(startDate: string, endDate: string) {
+  const start = new Date(`${startDate}T00:00:00Z`).getTime();
+  const end = new Date(`${endDate}T00:00:00Z`).getTime();
+
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) {
+    return 0;
+  }
+
+  return Math.round((end - start) / (24 * 60 * 60 * 1000));
+}
+
 export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProps) {
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [isOwner, setIsOwner] = useState(false);
   const [invites, setInvites] = useState<InviteRecord[]>([]);
+  const [dateOptions, setDateOptions] = useState<DateOptionRecord[]>([]);
+  const [dateSummary, setDateSummary] = useState<DateVoteSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dateLoading, setDateLoading] = useState(true);
   const [savingTrip, setSavingTrip] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
+  const [addingDateOption, setAddingDateOption] = useState(false);
+  const [votingOptionId, setVotingOptionId] = useState<string | null>(null);
+  const [finalizingOptionId, setFinalizingOptionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>("planning");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const inviteOrigin = useMemo(() => {
     if (typeof window === "undefined") {
@@ -60,6 +123,44 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
 
     return window.location.origin;
   }, []);
+
+  const minSelectableDate = useMemo(() => {
+    const now = new Date();
+    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+    return localDate.toISOString().slice(0, 10);
+  }, []);
+
+  const loadDateVoting = useCallback(async () => {
+    setDateLoading(true);
+    setDateError(null);
+
+    const [optionsResponse, summaryResponse] = await Promise.all([
+      fetch(`/api/trips/${tripId}/date-options`),
+      fetch(`/api/trips/${tripId}/date-options/summary`),
+    ]);
+
+    const optionsBody = (await optionsResponse.json()) as { data?: DateOptionRecord[] } & ApiError;
+    if (!optionsResponse.ok) {
+      setDateOptions([]);
+      setDateSummary(null);
+      setDateError(optionsBody.error?.message ?? "Failed to load date options.");
+      setDateLoading(false);
+      return;
+    }
+
+    const summaryBody = (await summaryResponse.json()) as { data?: DateVoteSummary } & ApiError;
+    if (!summaryResponse.ok || !summaryBody.data) {
+      setDateOptions(optionsBody.data ?? []);
+      setDateSummary(null);
+      setDateError(summaryBody.error?.message ?? "Failed to load date vote summary.");
+      setDateLoading(false);
+      return;
+    }
+
+    setDateOptions(optionsBody.data ?? []);
+    setDateSummary(summaryBody.data);
+    setDateLoading(false);
+  }, [tripId]);
 
   useEffect(() => {
     const run = async () => {
@@ -71,6 +172,7 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
       if (!tripResponse.ok || !tripBody.data) {
         setError(tripBody.error?.message ?? "Failed to load trip details.");
         setLoading(false);
+        setDateLoading(false);
         return;
       }
 
@@ -82,26 +184,27 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
       setDescription(tripBody.data.description ?? "");
       setStatus(tripBody.data.status);
 
-      if (!owner) {
+      if (owner) {
+        const invitesResponse = await fetch(`/api/trips/${tripId}/invites`);
+        const invitesBody = (await invitesResponse.json()) as { data?: InviteRecord[] } & ApiError;
+        if (!invitesResponse.ok) {
+          setError(invitesBody.error?.message ?? "Failed to load invites.");
+          setLoading(false);
+          setDateLoading(false);
+          return;
+        }
+
+        setInvites(invitesBody.data ?? []);
+      } else {
         setInvites([]);
-        setLoading(false);
-        return;
       }
 
-      const invitesResponse = await fetch(`/api/trips/${tripId}/invites`);
-      const invitesBody = (await invitesResponse.json()) as { data?: InviteRecord[] } & ApiError;
-      if (!invitesResponse.ok) {
-        setError(invitesBody.error?.message ?? "Failed to load invites.");
-        setLoading(false);
-        return;
-      }
-
-      setInvites(invitesBody.data ?? []);
+      await loadDateVoting();
       setLoading(false);
     };
 
     void run();
-  }, [currentUserId, tripId]);
+  }, [currentUserId, tripId, loadDateVoting]);
 
   const onUpdateTrip = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -187,6 +290,101 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
     );
   };
 
+  const onAddDateOption = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setDateError(null);
+    setAddingDateOption(true);
+
+    const response = await fetch(`/api/trips/${tripId}/date-options`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        start_date: startDate,
+        end_date: endDate,
+      }),
+    });
+
+    const body = (await response.json()) as { data?: DateOptionRecord } & ApiError;
+
+    if (!response.ok) {
+      setDateError(body.error?.message ?? "Failed to add date option.");
+      setAddingDateOption(false);
+      return;
+    }
+
+    setStartDate("");
+    setEndDate("");
+    await loadDateVoting();
+    setAddingDateOption(false);
+  };
+
+  const onToggleDateVote = async (option: DateOptionRecord) => {
+    setDateError(null);
+    setVotingOptionId(option.id);
+
+    const response = await fetch(`/api/trips/${tripId}/date-options/${option.id}/vote`, {
+      method: option.voted_by_me ? "DELETE" : "POST",
+    });
+
+    const body = (await response.json()) as { data?: { message?: string } } & ApiError;
+
+    if (!response.ok) {
+      setDateError(body.error?.message ?? "Failed to save vote.");
+      setVotingOptionId(null);
+      return;
+    }
+
+    await loadDateVoting();
+    setVotingOptionId(null);
+  };
+
+  const onSelectFinalDate = async (optionId: string) => {
+    if (!isOwner) {
+      return;
+    }
+
+    if (!window.confirm("Set these as the final dates for the trip?")) {
+      return;
+    }
+
+    setDateError(null);
+    setFinalizingOptionId(optionId);
+
+    const response = await fetch(`/api/trips/${tripId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        selected_date_option_id: optionId,
+      }),
+    });
+
+    const body = (await response.json()) as { data?: TripDetail } & ApiError;
+
+    if (!response.ok || !body.data) {
+      setDateError(body.error?.message ?? "Failed to finalize dates.");
+      setFinalizingOptionId(null);
+      return;
+    }
+
+    setTrip((current) => {
+      if (!current) {
+        return current;
+      }
+
+      return {
+        ...current,
+        selected_date_option_id: body.data?.selected_date_option_id ?? optionId,
+      };
+    });
+
+    await loadDateVoting();
+    setFinalizingOptionId(null);
+  };
+
   if (loading) {
     return <p className="hint">Loading trip...</p>;
   }
@@ -248,6 +446,138 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
         </form>
 
         {error ? <p className="error">{error}</p> : null}
+      </section>
+
+      <section className="card stack">
+        <div className="inline" style={{ justifyContent: "space-between" }}>
+          <h2 style={{ margin: 0 }}>When are we going?</h2>
+          {dateSummary ? (
+            <span className="hint">
+              {dateSummary.total_votes} votes across {dateSummary.total_options} option
+              {dateSummary.total_options === 1 ? "" : "s"}
+            </span>
+          ) : null}
+        </div>
+
+        <form className="stack" onSubmit={onAddDateOption}>
+          <div className="inline" style={{ alignItems: "flex-end" }}>
+            <div style={{ flex: "1 1 12rem" }}>
+              <label htmlFor="date_start">Start Date</label>
+              <input
+                id="date_start"
+                min={minSelectableDate}
+                onChange={(event) => setStartDate(event.target.value)}
+                required
+                type="date"
+                value={startDate}
+              />
+            </div>
+            <div style={{ flex: "1 1 12rem" }}>
+              <label htmlFor="date_end">End Date</label>
+              <input
+                id="date_end"
+                min={startDate || minSelectableDate}
+                onChange={(event) => setEndDate(event.target.value)}
+                required
+                type="date"
+                value={endDate}
+              />
+            </div>
+          </div>
+
+          <button className="button-primary" disabled={addingDateOption} type="submit">
+            {addingDateOption ? "Adding..." : "Add Date Proposal"}
+          </button>
+        </form>
+
+        {dateError ? <p className="error">{dateError}</p> : null}
+
+        {dateLoading ? <p className="hint">Loading date options...</p> : null}
+
+        {!dateLoading && dateOptions.length === 0 ? (
+          <div className="card" style={{ borderStyle: "dashed" }}>
+            <p className="hint" style={{ margin: 0 }}>
+              No dates suggested yet. When should we go?
+            </p>
+          </div>
+        ) : null}
+
+        <div className="stack">
+          {dateOptions.map((option) => {
+            const nights = calculateNights(option.start_date, option.end_date);
+            const canVote = !option.is_selected;
+            const isVoteBusy = votingOptionId === option.id;
+            const isFinalizeBusy = finalizingOptionId === option.id;
+
+            return (
+              <article
+                className="card stack"
+                key={option.id}
+                style={
+                  option.is_selected
+                    ? {
+                        borderColor: "#16a34a",
+                        boxShadow: "0 0 0 2px rgba(22, 163, 74, 0.25)",
+                      }
+                    : undefined
+                }
+              >
+                <div className="inline" style={{ justifyContent: "space-between" }}>
+                  <h3 style={{ margin: 0 }}>{formatDateRange(option.start_date, option.end_date)}</h3>
+                  {option.is_selected ? (
+                    <span className="success" style={{ fontWeight: 700 }}>
+                      OFFICIAL DATES
+                    </span>
+                  ) : null}
+                </div>
+
+                <p className="hint" style={{ margin: 0 }}>
+                  {nights} night{nights === 1 ? "" : "s"} • Suggested by {option.proposed_by.display_name}
+                </p>
+
+                <p style={{ margin: 0, fontWeight: 600 }}>Votes: {option.vote_count}</p>
+
+                <p className="hint" style={{ margin: 0 }}>
+                  {option.voters.length > 0
+                    ? `Voters: ${option.voters.map((voter) => voter.display_name).join(", ")}`
+                    : "No votes yet."}
+                </p>
+
+                <div className="inline">
+                  {canVote ? (
+                    <button
+                      className={option.voted_by_me ? "button-primary" : "button-secondary"}
+                      disabled={isVoteBusy || finalizingOptionId !== null}
+                      onClick={() => onToggleDateVote(option)}
+                      type="button"
+                    >
+                      {isVoteBusy ? "Saving..." : option.voted_by_me ? "Unvote" : "Vote"}
+                    </button>
+                  ) : (
+                    <button className="button-secondary" disabled type="button">
+                      Voting closed for selected date
+                    </button>
+                  )}
+
+                  {isOwner ? (
+                    <button
+                      className={option.is_selected ? "button-secondary" : "button-primary"}
+                      disabled={isFinalizeBusy || votingOptionId !== null}
+                      onClick={() => onSelectFinalDate(option.id)}
+                      type="button"
+                    >
+                      {isFinalizeBusy
+                        ? "Saving..."
+                        : option.is_selected
+                          ? "Selected"
+                          : "Select as Final"}
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </section>
 
       <section className="card stack">

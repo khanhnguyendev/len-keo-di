@@ -26,6 +26,8 @@ def run_codex(
 ) -> AgentResult:
     console.log(phase.id, AgentName.CODEX, StepStatus.RUNNING,
                  "Implementing backend/frontend changes")
+    console.detail(f"Prompt: {phase.codex_prompt}")
+    console.detail(f"Working dir: {ROOT_DIR}")
 
     prompt_path = resolve(phase.codex_prompt)
     if not prompt_path.exists():
@@ -34,12 +36,16 @@ def run_codex(
         return AgentResult(agent=AgentName.CODEX, status=StepStatus.FAIL, exit_code=1)
 
     prompt_text = read_file(prompt_path)
+    console.detail(f"Prompt size: {len(prompt_text)} chars")
 
     # Append UX spec content if it exists.
     ux_path = resolve(phase.ux_output)
     if ux_path.exists():
         ux_content = read_file(ux_path)
         prompt_text += f"\n\n--- UX Specification ---\n{ux_content}"
+        console.detail(f"UX spec appended: {phase.ux_output} ({len(ux_content)} chars)")
+    else:
+        console.detail(f"UX spec not found: {phase.ux_output}")
 
     # Append extra context (e.g., review file for patch mode).
     for ctx in (extra_context or []):
@@ -47,6 +53,12 @@ def run_codex(
         if ctx_path.exists():
             ctx_content = read_file(ctx_path)
             prompt_text += f"\n\n--- Context: {ctx} ---\n{ctx_content}"
+            console.detail(f"Context appended: {ctx} ({len(ctx_content)} chars)")
+        else:
+            console.detail(f"Context not found: {ctx}")
+
+    console.detail(f"Total prompt size: {len(prompt_text)} chars")
+    console.detail(f"Command: {CODEX_CMD} exec <prompt> --full-auto -C {ROOT_DIR}")
 
     cmd = [
         CODEX_CMD, "exec",
@@ -78,4 +90,5 @@ def run_codex_patch(
     """Run Codex in patch mode — apply fixes from a Claude review."""
     console.log(phase.id, AgentName.CODEX, StepStatus.RUNNING,
                  "Applying patch from review")
+    console.detail(f"Review file: {review_file}")
     return run_codex(phase, console, extra_context=[review_file])

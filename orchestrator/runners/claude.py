@@ -9,6 +9,7 @@ as the -p argument and capture stdout to write the review file.
 
 from __future__ import annotations
 
+import os
 import time
 
 from orchestrator.config import CLAUDE_CMD, ROOT_DIR, resolve
@@ -31,9 +32,17 @@ def run_claude_review(
 ) -> AgentResult:
     label = "Re-reviewing patch" if is_rereview else "Reviewing implementation"
     console.log(phase.id, AgentName.CLAUDE, StepStatus.RUNNING, label)
+    console.detail(f"Review output: {phase.claude_review_output}")
+    console.detail(f"UX spec: {phase.ux_output}")
+
+    for ctx in phase.context_files:
+        ctx_path = resolve(ctx)
+        exists = ctx_path.exists()
+        console.detail(f"Context: {ctx} ({'found' if exists else 'missing'})")
 
     output_path = resolve(phase.claude_review_output)
     review_prompt = _build_review_prompt(phase, is_rereview)
+    console.detail(f"Review prompt size: {len(review_prompt)} chars")
 
     cmd = [
         CLAUDE_CMD,
@@ -41,6 +50,8 @@ def run_claude_review(
         "--output-format", "text",
         "--allowedTools", "Read", "Glob", "Grep", "Agent",
     ]
+
+    console.detail(f"Command: {CLAUDE_CMD} -p <prompt> --output-format text --allowedTools Read Glob Grep Agent")
 
     captured_lines: list[str] = []
 
@@ -62,6 +73,9 @@ def run_claude_review(
     review_text = "".join(captured_lines).strip()
     if review_text:
         write_file(output_path, review_text + "\n")
+        console.detail(f"Review file written: {len(review_text)} chars")
+    else:
+        console.detail("No review output captured")
 
     # Parse the review to determine the decision.
     status_block = extract_status_block(review_text)
@@ -72,6 +86,8 @@ def run_claude_review(
     if used_heuristic:
         console.log(phase.id, AgentName.CLAUDE, StepStatus.WARN,
                      "No structured status block — using heuristic parsing")
+    else:
+        console.detail(f"Parsed status block: {status_block}")
 
     _log_decision(console, phase.id, decision, elapsed, blockers)
 
@@ -93,9 +109,14 @@ def _log_decision(console: Console, phase_id: int, decision: ReviewDecision, ela
         console.log(phase_id, AgentName.CLAUDE, StepStatus.OK, f"Phase approved ({dur})")
     elif decision == ReviewDecision.CHANGES_REQUIRED:
         console.log(phase_id, AgentName.CLAUDE, StepStatus.WARN, f"Changes required ({dur})")
+        if blockers:
+            for b in blockers:
+                console.detail(f"Blocker: {b}")
     elif decision == ReviewDecision.BLOCKED:
         console.log(phase_id, AgentName.CLAUDE, StepStatus.FAIL,
                      f"Blocked: {', '.join(blockers) or 'see review'}")
+        for b in blockers:
+            console.detail(f"Blocker: {b}")
     elif decision == ReviewDecision.NO_ACTION_NEEDED:
         console.log(phase_id, AgentName.CLAUDE, StepStatus.OK, f"No action needed ({dur})")
     else:
