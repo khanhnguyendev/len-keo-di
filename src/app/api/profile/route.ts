@@ -1,20 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { errorResponse } from "@/lib/api-response";
 import { getAuthUser } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { profileUpdateSchema } from "@/lib/validation";
-
-function errorResponse(status: number, code: string, message: string) {
-  return NextResponse.json(
-    {
-      error: {
-        code,
-        message,
-      },
-    },
-    { status },
-  );
-}
 
 export async function GET() {
   const { user, error } = await getAuthUser();
