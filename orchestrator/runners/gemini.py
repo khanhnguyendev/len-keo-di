@@ -55,7 +55,8 @@ def run_gemini(phase: PhaseConfig, console: Console) -> AgentResult:
         console.stream_line(line)
 
     start = time.time()
-    exit_code = run_streaming(cmd, cwd=ROOT_DIR, on_line=capture_and_stream)
+    with console.spinner(phase.id, AgentName.GEMINI, "Generating UX spec"):
+        exit_code = run_streaming(cmd, cwd=ROOT_DIR, on_line=capture_and_stream)
     elapsed = time.time() - start
 
     if exit_code != 0:

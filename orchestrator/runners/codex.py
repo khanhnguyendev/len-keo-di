@@ -56,7 +56,8 @@ def run_codex(
     ]
 
     start = time.time()
-    exit_code = run_streaming(cmd, cwd=ROOT_DIR, on_line=console.stream_line)
+    with console.spinner(phase.id, AgentName.CODEX, "Implementing changes"):
+        exit_code = run_streaming(cmd, cwd=ROOT_DIR, on_line=console.stream_line)
     elapsed = time.time() - start
 
     if exit_code != 0:

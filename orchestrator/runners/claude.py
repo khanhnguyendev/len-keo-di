@@ -49,7 +49,8 @@ def run_claude_review(
         console.stream_line(line)
 
     start = time.time()
-    exit_code = run_streaming(cmd, cwd=ROOT_DIR, on_line=capture_and_stream)
+    with console.spinner(phase.id, AgentName.CLAUDE, label):
+        exit_code = run_streaming(cmd, cwd=ROOT_DIR, on_line=capture_and_stream)
     elapsed = time.time() - start
 
     if exit_code != 0:
