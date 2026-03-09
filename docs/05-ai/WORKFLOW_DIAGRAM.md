@@ -17,9 +17,9 @@ For each implementation phase, run UX and design handoff before coding. Do not l
 flowchart TD
     A[Start Project] --> B[Prepare docs in /docs]
     B --> C[Gemini full-project analysis]
-    C --> D[Save Gemini output to /docs/05-reviews]
+    C --> D[Save Gemini output to /docs/03-ux]
     D --> E[Claude backend review of Gemini findings]
-    E --> F[Save Claude review to /docs/05-reviews]
+    E --> F[Save Claude review to /docs/04-reviews]
     F --> G[Claude expands engineering docs]
     G --> H[Engineering docs become implementation-ready]
     H --> I[Create phase prompts for Gemini and Codex]
@@ -28,7 +28,7 @@ flowchart TD
 Phase Execution Loop
 flowchart TD
     A[Start current phase] --> B[Run Gemini phase prompt]
-    B --> C[Save UX output to /docs/05-reviews]
+    B --> C[Save UX output to /docs/03-ux]
     C --> D[Optional Claude UX-tech review]
     D --> E[Run Codex phase prompt]
     E --> F[Codex implements phase]

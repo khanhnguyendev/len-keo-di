@@ -9,10 +9,11 @@ Read these files first:
 - /docs/02-engineering/SYSTEM_DESIGN.md
 - /docs/02-engineering/DATABASE_SCHEMA.md
 - /docs/02-engineering/API_SPEC.md
-- /docs/03-ai/AGENTS.md
-- /docs/05-reviews/BACKEND_REVIEW_OF_UX_FINDINGS.md
+- /docs/05-ai/AGENTS.md
+- /docs/04-reviews/BACKEND_REVIEW_OF_UX_FINDINGS.md
+- /docs/03-ux/PHASE_2_TRIPS_INVITES.md
 
-Assume Phase 1 is already implemented and working.
+Phase 1 is already implemented and working.
 
 Task:
 Implement Phase 2 only.
