@@ -3,12 +3,15 @@
 You are Gemini, the UI and UX Agent for the Len Keo Di project.
 
 Read these files first:
+- All files under /docs/05-ai/prompts
 - /docs/01-product/PRD.md
 - /docs/01-product/UX_FLOW.md
 - /docs/02-engineering/ARCHITECTURE.md
 - /docs/02-engineering/SYSTEM_DESIGN.md
 - /docs/05-ai/AGENTS.md
 - /docs/04-reviews/BACKEND_REVIEW_OF_UX_FINDINGS.md
+- /docs/03-ux/PHASE_2_*.md (if available)
+- /docs/04-reviews/BACKEND_REVIEW_PHASE_1_*.md (if available)
 
 Assume Phase 1 is already implemented.
 

@@ -3,6 +3,7 @@
 You are Codex, the Implementation Agent for the Len Keo Di project.
 
 Read these files first:
+- All files under /docs/05-ai/prompts
 - /docs/01-product/PRD.md
 - /docs/01-product/UX_FLOW.md
 - /docs/02-engineering/ARCHITECTURE.md
@@ -11,6 +12,8 @@ Read these files first:
 - /docs/02-engineering/API_SPEC.md
 - /docs/05-ai/AGENTS.md
 - /docs/04-reviews/BACKEND_REVIEW_OF_UX_FINDINGS.md
+- /docs/03-ux/PHASE_5_*.md
+- /docs/04-reviews/BACKEND_REVIEW_PHASE_4_*.md (if available)
 
 Assume Phases 1 through 4 are already implemented and working.
 
