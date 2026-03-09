@@ -10,8 +10,6 @@ from typing import IO, Optional
 
 from rich.console import Console as RichConsole
 from rich.live import Live
-from rich.markup import escape
-from rich.spinner import Spinner
 from rich.text import Text
 
 from orchestrator.models import AgentName, StepStatus
@@ -80,6 +78,17 @@ class Console:
 
         self._print(line)
         self._log_plain(f"[{ts}] PHASE {phase_id} | {agent.value:<6} | {status_label} | {message}")
+
+    def detail(self, message: str, indent: int = 1):
+        """Print an indented detail line (for verbose step info)."""
+        ts = self._ts()
+        prefix = "  " * indent + "→ "
+        line = Text()
+        line.append(f"[{ts}] ", style="dim")
+        line.append(prefix, style="dim")
+        line.append(message, style="dim")
+        self._print(line)
+        self._log_plain(f"[{ts}] {prefix}{message}")
 
     def info(self, message: str):
         ts = self._ts()
