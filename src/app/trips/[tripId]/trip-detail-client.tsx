@@ -62,6 +62,37 @@ type DateVoteSummary = {
   leading_option_ids: string[];
 };
 
+type DestinationOptionVoter = {
+  user_id: string;
+  display_name: string;
+  avatar_url: string | null;
+  voted_at: string;
+};
+
+type DestinationOptionRecord = {
+  id: string;
+  trip_id: string;
+  name: string;
+  description: string | null;
+  proposed_by: {
+    user_id: string;
+    display_name: string;
+    avatar_url: string | null;
+  };
+  vote_count: number;
+  voted_by_me: boolean;
+  is_selected: boolean;
+  voters: DestinationOptionVoter[];
+  created_at: string;
+};
+
+type DestinationVoteSummary = {
+  selected_destination_option_id: string | null;
+  total_options: number;
+  total_votes: number;
+  leading_option_ids: string[];
+};
+
 type ApiError = {
   error?: {
     code?: string;
@@ -101,20 +132,29 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
   const [invites, setInvites] = useState<InviteRecord[]>([]);
   const [dateOptions, setDateOptions] = useState<DateOptionRecord[]>([]);
   const [dateSummary, setDateSummary] = useState<DateVoteSummary | null>(null);
+  const [destinationOptions, setDestinationOptions] = useState<DestinationOptionRecord[]>([]);
+  const [destinationSummary, setDestinationSummary] = useState<DestinationVoteSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [dateLoading, setDateLoading] = useState(true);
+  const [destinationLoading, setDestinationLoading] = useState(true);
   const [savingTrip, setSavingTrip] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [addingDateOption, setAddingDateOption] = useState(false);
+  const [addingDestinationOption, setAddingDestinationOption] = useState(false);
   const [votingOptionId, setVotingOptionId] = useState<string | null>(null);
   const [finalizingOptionId, setFinalizingOptionId] = useState<string | null>(null);
+  const [votingDestinationOptionId, setVotingDestinationOptionId] = useState<string | null>(null);
+  const [finalizingDestinationOptionId, setFinalizingDestinationOptionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
+  const [destinationError, setDestinationError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>("planning");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [destinationName, setDestinationName] = useState("");
+  const [destinationDescription, setDestinationDescription] = useState("");
 
   const inviteOrigin = useMemo(() => {
     if (typeof window === "undefined") {
@@ -162,6 +202,38 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
     setDateLoading(false);
   }, [tripId]);
 
+  const loadDestinationVoting = useCallback(async () => {
+    setDestinationLoading(true);
+    setDestinationError(null);
+
+    const [optionsResponse, summaryResponse] = await Promise.all([
+      fetch(`/api/trips/${tripId}/destination-options`),
+      fetch(`/api/trips/${tripId}/destination-options/summary`),
+    ]);
+
+    const optionsBody = (await optionsResponse.json()) as { data?: DestinationOptionRecord[] } & ApiError;
+    if (!optionsResponse.ok) {
+      setDestinationOptions([]);
+      setDestinationSummary(null);
+      setDestinationError(optionsBody.error?.message ?? "Failed to load destination options.");
+      setDestinationLoading(false);
+      return;
+    }
+
+    const summaryBody = (await summaryResponse.json()) as { data?: DestinationVoteSummary } & ApiError;
+    if (!summaryResponse.ok || !summaryBody.data) {
+      setDestinationOptions(optionsBody.data ?? []);
+      setDestinationSummary(null);
+      setDestinationError(summaryBody.error?.message ?? "Failed to load destination vote summary.");
+      setDestinationLoading(false);
+      return;
+    }
+
+    setDestinationOptions(optionsBody.data ?? []);
+    setDestinationSummary(summaryBody.data);
+    setDestinationLoading(false);
+  }, [tripId]);
+
   useEffect(() => {
     const run = async () => {
       setLoading(true);
@@ -173,6 +245,7 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
         setError(tripBody.error?.message ?? "Failed to load trip details.");
         setLoading(false);
         setDateLoading(false);
+        setDestinationLoading(false);
         return;
       }
 
@@ -191,6 +264,7 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
           setError(invitesBody.error?.message ?? "Failed to load invites.");
           setLoading(false);
           setDateLoading(false);
+          setDestinationLoading(false);
           return;
         }
 
@@ -199,12 +273,12 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
         setInvites([]);
       }
 
-      await loadDateVoting();
+      await Promise.all([loadDateVoting(), loadDestinationVoting()]);
       setLoading(false);
     };
 
     void run();
-  }, [currentUserId, tripId, loadDateVoting]);
+  }, [currentUserId, tripId, loadDateVoting, loadDestinationVoting]);
 
   const onUpdateTrip = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -385,6 +459,101 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
     setFinalizingOptionId(null);
   };
 
+  const onAddDestinationOption = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setDestinationError(null);
+    setAddingDestinationOption(true);
+
+    const response = await fetch(`/api/trips/${tripId}/destination-options`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: destinationName,
+        description: destinationDescription.trim().length > 0 ? destinationDescription : null,
+      }),
+    });
+
+    const body = (await response.json()) as { data?: DestinationOptionRecord } & ApiError;
+
+    if (!response.ok) {
+      setDestinationError(body.error?.message ?? "Failed to add destination option.");
+      setAddingDestinationOption(false);
+      return;
+    }
+
+    setDestinationName("");
+    setDestinationDescription("");
+    await loadDestinationVoting();
+    setAddingDestinationOption(false);
+  };
+
+  const onToggleDestinationVote = async (option: DestinationOptionRecord) => {
+    setDestinationError(null);
+    setVotingDestinationOptionId(option.id);
+
+    const response = await fetch(`/api/trips/${tripId}/destination-options/${option.id}/vote`, {
+      method: option.voted_by_me ? "DELETE" : "POST",
+    });
+
+    const body = (await response.json()) as { data?: { message?: string } } & ApiError;
+
+    if (!response.ok) {
+      setDestinationError(body.error?.message ?? "Failed to save vote.");
+      setVotingDestinationOptionId(null);
+      return;
+    }
+
+    await loadDestinationVoting();
+    setVotingDestinationOptionId(null);
+  };
+
+  const onSelectFinalDestination = async (optionId: string) => {
+    if (!isOwner) {
+      return;
+    }
+
+    if (!window.confirm("Set this as the final destination for the trip?")) {
+      return;
+    }
+
+    setDestinationError(null);
+    setFinalizingDestinationOptionId(optionId);
+
+    const response = await fetch(`/api/trips/${tripId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        selected_destination_option_id: optionId,
+      }),
+    });
+
+    const body = (await response.json()) as { data?: TripDetail } & ApiError;
+
+    if (!response.ok || !body.data) {
+      setDestinationError(body.error?.message ?? "Failed to finalize destination.");
+      setFinalizingDestinationOptionId(null);
+      return;
+    }
+
+    setTrip((current) => {
+      if (!current) {
+        return current;
+      }
+
+      return {
+        ...current,
+        selected_destination_option_id: body.data?.selected_destination_option_id ?? optionId,
+      };
+    });
+
+    await loadDestinationVoting();
+    setFinalizingDestinationOptionId(null);
+  };
+
   if (loading) {
     return <p className="hint">Loading trip...</p>;
   }
@@ -446,6 +615,138 @@ export function TripDetailClient({ tripId, currentUserId }: TripDetailClientProp
         </form>
 
         {error ? <p className="error">{error}</p> : null}
+      </section>
+
+      <section className="card stack">
+        <div className="inline" style={{ justifyContent: "space-between" }}>
+          <h2 style={{ margin: 0 }}>Where are we going?</h2>
+          {destinationSummary ? (
+            <span className="hint">
+              {destinationSummary.total_votes} votes across {destinationSummary.total_options} option
+              {destinationSummary.total_options === 1 ? "" : "s"}
+            </span>
+          ) : null}
+        </div>
+
+        {destinationSummary && destinationSummary.leading_option_ids.length > 0 ? (
+          <p className="hint" style={{ margin: 0 }}>
+            {destinationSummary.leading_option_ids.length > 1 ? "Tie for top choice right now." : "Top choice emerging."}
+          </p>
+        ) : null}
+
+        <form className="stack" onSubmit={onAddDestinationOption}>
+          <label htmlFor="destination_name">Destination Name</label>
+          <input
+            id="destination_name"
+            maxLength={100}
+            minLength={1}
+            onChange={(event) => setDestinationName(event.target.value)}
+            required
+            value={destinationName}
+          />
+
+          <label htmlFor="destination_description">Description (optional)</label>
+          <textarea
+            id="destination_description"
+            maxLength={500}
+            onChange={(event) => setDestinationDescription(event.target.value)}
+            rows={3}
+            value={destinationDescription}
+          />
+
+          <button className="button-primary" disabled={addingDestinationOption} type="submit">
+            {addingDestinationOption ? "Adding..." : "Suggest Destination"}
+          </button>
+        </form>
+
+        {destinationError ? <p className="error">{destinationError}</p> : null}
+
+        {destinationLoading ? <p className="hint">Loading destination options...</p> : null}
+
+        {!destinationLoading && destinationOptions.length === 0 ? (
+          <div className="card" style={{ borderStyle: "dashed" }}>
+            <p className="hint" style={{ margin: 0 }}>
+              No destinations proposed yet. Where&apos;s the next adventure?
+            </p>
+          </div>
+        ) : null}
+
+        <div className="stack">
+          {destinationOptions.map((option) => {
+            const isVoteBusy = votingDestinationOptionId === option.id;
+            const isFinalizeBusy = finalizingDestinationOptionId === option.id;
+
+            return (
+              <article
+                className="card stack"
+                key={option.id}
+                style={
+                  option.is_selected
+                    ? {
+                        borderColor: "#16a34a",
+                        boxShadow: "0 0 0 2px rgba(22, 163, 74, 0.25)",
+                      }
+                    : undefined
+                }
+              >
+                <div className="inline" style={{ justifyContent: "space-between" }}>
+                  <h3 style={{ margin: 0 }}>{option.name}</h3>
+                  {option.is_selected ? (
+                    <span className="success" style={{ fontWeight: 700 }}>
+                      FINAL DESTINATION
+                    </span>
+                  ) : null}
+                </div>
+
+                {option.description ? (
+                  <p style={{ margin: 0 }}>{option.description}</p>
+                ) : (
+                  <p className="hint" style={{ margin: 0 }}>
+                    No description provided.
+                  </p>
+                )}
+
+                <p className="hint" style={{ margin: 0 }}>
+                  Proposed by {option.proposed_by.display_name}
+                </p>
+
+                <p style={{ margin: 0, fontWeight: 600 }}>Votes: {option.vote_count}</p>
+
+                <p className="hint" style={{ margin: 0 }}>
+                  {option.voters.length > 0
+                    ? `Voters: ${option.voters.map((voter) => voter.display_name).join(", ")}`
+                    : "No votes yet."}
+                </p>
+
+                <div className="inline">
+                  <button
+                    className={option.voted_by_me ? "button-primary" : "button-secondary"}
+                    disabled={isVoteBusy || finalizingDestinationOptionId !== null}
+                    onClick={() => onToggleDestinationVote(option)}
+                    type="button"
+                  >
+                    {isVoteBusy ? "Saving..." : option.voted_by_me ? "Unvote" : "Vote"}
+                  </button>
+
+                  {isOwner ? (
+                    <button
+                      className={option.is_selected ? "button-secondary" : "button-primary"}
+                      disabled={isFinalizeBusy || votingDestinationOptionId !== null}
+                      onClick={() => onSelectFinalDestination(option.id)}
+                      type="button"
+                    >
+                      {isFinalizeBusy
+                        ? "Saving..."
+                        : option.is_selected
+                          ? "Selected"
+                          : "Select as Final Destination"}
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </section>
 
       <section className="card stack">
