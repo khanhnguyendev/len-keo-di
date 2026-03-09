@@ -19,14 +19,14 @@
 The app uses **Next.js App Router** with:
 - **Server Components** for pages that fetch data on the server.
 - **Client Components** for interactive UI (forms, voting buttons, etc.).
-- **Route Handlers** (`app/api/*/route.ts`) for all backend API logic.
+- **Route Handlers** (`src/app/api/*/route.ts`) for all backend API logic.
 - **No separate backend service.** All server logic lives in Next.js route handlers deployed as Vercel serverless functions.
 
 **Data flow:**
 ```
 Browser (Client Component)
   → fetch('/api/trips/...')
-    → Route Handler (app/api/trips/[tripId]/route.ts)
+    → Route Handler (src/app/api/trips/[tripId]/route.ts)
       → Supabase Server Client (created from request cookies)
         → Supabase Postgres (with RLS enforced)
       ← Query result
@@ -37,7 +37,7 @@ Browser (Client Component)
 **Alternative flow for server-rendered pages:**
 ```
 Browser request
-  → Server Component (app/trips/[tripId]/page.tsx)
+  → Server Component (src/app/trips/[tripId]/page.tsx)
     → Supabase Server Client (created from request cookies)
       → Supabase Postgres (with RLS enforced)
     ← Data passed as props to Client Components
@@ -52,70 +52,71 @@ Both patterns are valid. Route Handlers are required for mutations (POST, PATCH,
 
 ```
 len-keo-di/
-├── app/
-│   ├── layout.tsx                    # Root layout (providers, global styles)
-│   ├── page.tsx                      # Landing page (public)
-│   ├── auth/
-│   │   ├── login/
-│   │   │   └── page.tsx              # Sign-in page
-│   │   └── callback/
-│   │       └── route.ts             # OAuth callback handler
-│   ├── dashboard/
-│   │   └── page.tsx                  # Trip list (authenticated)
-│   ├── trips/
-│   │   └── [tripId]/
-│   │       ├── page.tsx              # Trip workspace (dates, destinations, expenses)
-│   │       └── ...                   # Sub-pages if needed
-│   ├── invite/
-│   │   └── [token]/
-│   │       └── page.tsx              # Invite landing page (preview + join)
-│   └── api/
-│       ├── profile/
-│       │   └── route.ts
-│       ├── trips/
-│       │   ├── route.ts
-│       │   └── [tripId]/
-│       │       ├── route.ts
-│       │       ├── invites/
-│       │       │   ├── route.ts
-│       │       │   └── [inviteId]/
-│       │       │       └── route.ts
-│       │       ├── date-options/
-│       │       │   ├── route.ts
-│       │       │   └── [optionId]/
-│       │       │       └── vote/
-│       │       │           └── route.ts
-│       │       ├── destination-options/
-│       │       │   ├── route.ts
-│       │       │   └── [optionId]/
-│       │       │       └── vote/
-│       │       │           └── route.ts
-│       │       ├── expenses/
-│       │       │   └── route.ts
-│       │       └── settlement/
-│       │           └── route.ts
-│       └── invites/
-│           └── [token]/
-│               ├── preview/
-│               │   └── route.ts      # Public endpoint
-│               └── join/
-│                   └── route.ts
-├── lib/
-│   ├── supabase/
-│   │   ├── server.ts                 # createServerClient from cookies
-│   │   ├── admin.ts                  # createServiceRoleClient (for triggers/admin ops)
-│   │   └── middleware.ts             # Session refresh in middleware
-│   ├── auth.ts                       # getAuthUser helper
-│   ├── membership.ts                 # checkMembership, checkOwnership helpers
-│   ├── settlement.ts                 # Settlement computation (pure function)
-│   └── validation.ts                 # Zod schemas or validation helpers
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx                    # Root layout (providers, global styles)
+│   │   ├── page.tsx                      # Landing page (public)
+│   │   ├── auth/
+│   │   │   ├── login/
+│   │   │   │   └── page.tsx              # Sign-in page
+│   │   │   └── callback/
+│   │   │       └── route.ts              # OAuth callback handler
+│   │   ├── dashboard/
+│   │   │   └── page.tsx                  # Trip list (authenticated)
+│   │   ├── trips/
+│   │   │   └── [tripId]/
+│   │   │       ├── page.tsx              # Trip workspace (dates, destinations, expenses)
+│   │   │       └── ...                   # Sub-pages if needed
+│   │   ├── invite/
+│   │   │   └── [token]/
+│   │   │       └── page.tsx              # Invite landing page (preview + join)
+│   │   └── api/
+│   │       ├── profile/
+│   │       │   └── route.ts
+│   │       ├── trips/
+│   │       │   ├── route.ts
+│   │       │   └── [tripId]/
+│   │       │       ├── route.ts
+│   │       │       ├── invites/
+│   │       │       │   ├── route.ts
+│   │       │       │   └── [inviteId]/
+│   │       │       │       └── route.ts
+│   │       │       ├── date-options/
+│   │       │       │   ├── route.ts
+│   │       │       │   └── [optionId]/
+│   │       │       │       └── vote/
+│   │       │       │           └── route.ts
+│   │       │       ├── destination-options/
+│   │       │       │   ├── route.ts
+│   │       │       │   └── [optionId]/
+│   │       │       │       └── vote/
+│   │       │       │           └── route.ts
+│   │       │       ├── expenses/
+│   │       │       │   └── route.ts
+│   │       │       └── settlement/
+│   │       │           └── route.ts
+│   │       └── invites/
+│   │           └── [token]/
+│   │               ├── preview/
+│   │               │   └── route.ts      # Public endpoint
+│   │               └── join/
+│   │                   └── route.ts
+│   ├── lib/
+│   │   ├── supabase/
+│   │   │   ├── server.ts                 # createServerClient from cookies
+│   │   │   ├── admin.ts                  # createServiceRoleClient (for triggers/admin ops)
+│   │   │   └── middleware.ts             # Session refresh in middleware
+│   │   ├── auth.ts                       # getAuthUser helper
+│   │   ├── membership.ts                 # checkMembership, checkOwnership helpers
+│   │   ├── settlement.ts                 # Settlement computation (pure function)
+│   │   └── validation.ts                 # Zod schemas or validation helpers
+│   └── middleware.ts                     # Next.js middleware (session refresh + protected path redirects)
 ├── supabase/
 │   └── migrations/
 │       └── *.sql                     # Database migration files (ordered)
-├── middleware.ts                      # Next.js middleware (session refresh)
 ├── package.json
 ├── tsconfig.json
-├── next.config.js
+├── next.config.mjs
 └── .env.local                        # NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY
 ```
 
@@ -127,13 +128,13 @@ len-keo-di/
 
 Supabase Auth uses JWTs stored in HTTP-only cookies. The `@supabase/ssr` package handles cookie-based session management for Next.js.
 
-**Middleware (`middleware.ts`):**
+**Middleware (`src/middleware.ts`):**
 - Runs on every request.
 - Refreshes the Supabase session token if needed (handles token expiry transparently).
 - Redirects unauthenticated users on protected page paths (MVP: `/dashboard`, `/profile`) to `/auth/login?redirect=<path>`.
 - API route handlers still enforce auth/authorization and return JSON `401/403` responses.
 
-**Server-side auth check (`lib/auth.ts`):**
+**Server-side auth check (`src/lib/auth.ts`):**
 ```typescript
 // Pseudocode
 async function getAuthUser(request: Request) {

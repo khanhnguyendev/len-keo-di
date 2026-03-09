@@ -9,10 +9,10 @@
 ## Conventions
 
 ### Route Structure
-All API routes live under `app/api/`. Next.js App Router file convention:
+All API routes live under `src/app/api/`. Next.js App Router file convention:
 ```
-app/api/trips/route.ts              → GET /api/trips, POST /api/trips
-app/api/trips/[tripId]/route.ts     → GET /api/trips/:tripId, PATCH /api/trips/:tripId
+src/app/api/trips/route.ts              → GET /api/trips, POST /api/trips
+src/app/api/trips/[tripId]/route.ts     → GET /api/trips/:tripId, PATCH /api/trips/:tripId
 ```
 
 ### Authentication
@@ -564,7 +564,7 @@ Compute settlement summary for a trip. This is a **read-only computed endpoint**
 For Codex — the exact file paths to create:
 
 ```
-app/
+src/app/
   api/
     profile/
       route.ts                              → GET, PATCH
@@ -601,7 +601,7 @@ app/
 ## Auth Callback Route
 
 ```
-app/
+src/app/
   auth/
     callback/
       route.ts                              → GET (handles Supabase OAuth callback)

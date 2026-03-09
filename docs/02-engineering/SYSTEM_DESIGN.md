@@ -45,7 +45,7 @@ Every protected API route must:
 3. If no user: return `401 { error: { code: "UNAUTHORIZED" } }`.
 4. Pass `user.id` to downstream logic.
 
-**Implementation note:** Create a shared utility (e.g., `lib/supabase/server.ts`) that exports a function to create the server client from cookies. Create a helper (e.g., `lib/auth.ts`) that wraps the "get user or 401" pattern.
+**Implementation note:** Create a shared utility (e.g., `src/lib/supabase/server.ts`) that exports a function to create the server client from cookies. Create a helper (e.g., `src/lib/auth.ts`) that wraps the "get user or 401" pattern.
 
 ### 2. Profile
 
@@ -196,7 +196,7 @@ Input: all expenses for a trip, with their participants
 
 **Note:** This greedy approach may not produce the minimum number of transactions (that requires the NP-hard min-cash-flow algorithm). For MVP with 3-10 people, the greedy approach is sufficient and produces correct results (everyone ends up at zero).
 
-**Implementation:** This can be a pure function in `lib/settlement.ts` that takes an array of expenses with participants and returns `{ balances, payments }`. The API route handler calls this function.
+**Implementation:** This can be a pure function in `src/lib/settlement.ts` that takes an array of expenses with participants and returns `{ balances, payments }`. The API route handler calls this function.
 
 **Rounding:** Use `Math.round(amount * 100) / 100` for 2 decimal places. Accept tiny rounding discrepancies (< $0.01) as a known MVP limitation.
 
@@ -318,12 +318,12 @@ Codex should create these shared modules:
 
 | File | Purpose |
 |---|---|
-| `lib/supabase/server.ts` | Creates a Supabase server client from request cookies. Used by all API routes. |
-| `lib/supabase/admin.ts` | Creates a Supabase admin client (secret key). Used only for operations that bypass RLS (e.g., profile trigger setup, if not using SQL). |
-| `lib/auth.ts` | `getAuthUser(request)` — extracts and validates the current user. Returns user or error. |
-| `lib/membership.ts` | `checkMembership(tripId, userId)`, `checkOwnership(tripId, userId)` — reusable guards. |
-| `lib/settlement.ts` | Pure function: takes expenses array, returns `{ balances, payments }`. |
-| `lib/validation.ts` | Reusable validation helpers (or use Zod schemas). |
+| `src/lib/supabase/server.ts` | Creates a Supabase server client from request cookies. Used by all API routes. |
+| `src/lib/supabase/admin.ts` | Creates a Supabase admin client (secret key). Used only for operations that bypass RLS (e.g., profile trigger setup, if not using SQL). |
+| `src/lib/auth.ts` | `getAuthUser(request)` — extracts and validates the current user. Returns user or error. |
+| `src/lib/membership.ts` | `checkMembership(tripId, userId)`, `checkOwnership(tripId, userId)` — reusable guards. |
+| `src/lib/settlement.ts` | Pure function: takes expenses array, returns `{ balances, payments }`. |
+| `src/lib/validation.ts` | Reusable validation helpers (or use Zod schemas). |
 
 ---
 
