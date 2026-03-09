@@ -1,0 +1,22 @@
+{
+  "phases": [
+    {
+      "id": 1,
+      "name": "Project Setup",
+      "enabled": true,
+      "max_review_loops": 3,
+      "gemini_prompt": "docs/prompts/gemini/01_phase_1_project_setup_ux.md",
+      "ux_output": "docs/03-ux/PHASE_1_PROJECT_SETUP.md",
+      "codex_prompt": "docs/prompts/codex/01_phase_1_project_setup.md",
+      "claude_review_output": "docs/04-reviews/REVIEW_PHASE_1_PROJECT_SETUP.md",
+      "context_files": [
+        "docs/01-product/PRD.md",
+        "docs/01-product/UX_FLOW.md",
+        "docs/02-engineering/ARCHITECTURE.md",
+        "docs/02-engineering/SYSTEM_DESIGN.md",
+        "docs/02-engineering/DATABASE_SCHEMA.md",
+        "docs/02-engineering/API_SPEC.md"
+      ]
+    }
+  ]
+}

@@ -53,3 +53,8 @@ export const createDateOptionSchema = z
     message: "End date cannot be before start date.",
     path: ["end_date"],
   });
+
+export const createDestinationOptionSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500).optional().nullable(),
+});
